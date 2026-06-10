@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VitalLink | Interactive Healthcare Companion System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #0284c7;
+            --primary-dark: #0369a1;
+            --accent: #10b981;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text-main); margin: 0; padding: 0; line-height: 1.6; }
+        
+        header { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: white; padding: 3rem 2rem; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        header h1 { margin: 0; font-size: 2.5rem; font-weight: 700; letter-spacing: -0.5px; }
+        header p { margin-top: 0.5rem; opacity: 0.95; font-size: 1.1rem; font-weight: 300; }
+        .tagline { margin-top: 1rem; display: inline-block; background: rgba(255,255,255,0.2); padding: 0.5rem 1.5rem; border-radius: 50px; font-size: 0.9rem; backdrop-filter: blur(10px); }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+        .section-title { text-align: center; margin: 3rem 0 2rem; font-size: 1.8rem; color: var(--text-main); position: relative; font-weight: 700; }
+        .section-title::after { content: ''; display: block; width: 60px; height: 4px; background: var(--accent); margin: 0.5rem auto; border-radius: 2px; }
+
+        .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 3rem; }
+        .card { background: var(--surface); border-radius: 12px; padding: 1.5rem; box-shadow: var(--shadow); text-align: center; transition: all 0.3s ease; border-top: 4px solid var(--primary); }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 16px rgba(0,0,0,0.15); }
+        .card h3 { margin: 0.5rem 0 0.2rem; color: var(--text-main); font-size: 1.2rem; }
+        .card .role { color: var(--primary); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 0.5rem; }
+        .card .desc { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem; line-height: 1.5; }
+        .advisor-badge { background: #e2e8f0; color: #475569; padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.75rem; margin-top: 0.5rem; display: inline-block; font-weight: 600; }
+
+        /* --- DIAGRAM CONTAINER (FIXED FOR ZOOM) --- */
+        .diagram-container { 
+            background: var(--surface); 
+            border-radius: 16px; 
+            box-shadow: var(--shadow); 
+            padding: 0; /* No padding allows SVG to hit edges */
+            margin-top: 2rem; 
+            height: 75vh; /* Fixed height required for zoom library */
+            min-height: 600px;
+            border: 1px solid #e2e8f0; 
+            position: relative; 
+            overflow: hidden; 
+            display: flex;
+            flex-direction: column;
+        }
+
+        .controls { 
+            flex-shrink: 0; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 1rem 2rem; 
+            border-bottom: 1px solid #e2e8f0; 
+            background: #fff;
+            z-index: 10;
+        }
+
+        .breadcrumb { font-weight: 600; color: var(--text-muted); font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem; }
+        .breadcrumb i { color: var(--primary); }
+        .breadcrumb span.active { color: var(--primary); font-weight: 700; }
+        
+        .btn-group { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+        .btn { border: none; padding: 0.6rem 1.2rem; border-radius: 8px; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; gap: 0.5rem; transition: all 0.2s; font-weight: 600; font-family: 'Inter', sans-serif; }
+        .btn-back { background: #e2e8f0; color: var(--text-main); }
+        .btn-back:hover { background: #cbd5e1; transform: translateX(-2px); }
+        .btn-detail { background: var(--primary); color: white; }
+        .btn-detail:hover { background: var(--primary-dark); box-shadow: 0 4px 8px rgba(2, 132, 199, 0.3); }
+        .btn-home { background: var(--accent); color: white; }
+        .btn-home:hover { background: #059669; box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3); }
+
+        /* --- DIAGRAM VIEWS --- */
+        .diagram-view { 
+            display: none; 
+            width: 100%; 
+            height: 100%; 
+            flex: 1; 
+            overflow: hidden; 
+            position: relative;
+        }
+        .diagram-view.active { display: block; }
+
+        .diagram-view h3 { 
+            position: absolute; 
+            top: 1rem; 
+            left: 2rem; 
+            z-index: 5; 
+            background: rgba(255,255,255,0.9); 
+            padding: 0.5rem 1rem; 
+            border-radius: 8px; 
+            border: 1px solid #e2e8f0;
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .instruction { text-align: center; color: var(--text-muted); font-size: 0.9rem; margin: 1rem auto; background: linear-gradient(135deg, #fffbeb, #fef3c7); border: 1px solid #fcd34d; padding: 0.75rem 1rem; border-radius: 8px; display: inline-block; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .instruction i { color: #f59e0b; margin-right: 0.5rem; }
+        
+        /* --- MERMAID SVG OVERRIDES FOR ZOOM --- */
+        .mermaid { 
+            width: 100%; 
+            height: 100%; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            overflow: hidden; 
+        }
+        .mermaid svg { 
+            height: 100% !important; 
+            width: 100% !important; 
+            max-width: none !important; 
+        }
+
+        footer { text-align: center; padding: 3rem 2rem; color: var(--text-muted); font-size: 0.9rem; margin-top: 3rem; border-top: 1px solid #e2e8f0; }
+        footer strong { color: var(--text-main); }
+
+        @media (max-width: 768px) {
+            .team-grid { grid-template-columns: 1fr; }
+            .controls { flex-direction: column; align-items: flex-start; }
+            .btn-group { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🏥 VitalLink</h1>
+        <p>AI-Powered Interactive Healthcare Companion for Elderly Care</p>
+        <div class="tagline">📊 Final Year Project Architecture Demo</div>
+    </header>
+
+    <div class="container">
+        
+        <h2 class="section-title">👥 The Development Team</h2>
+        <div class="team-grid">
+            <div class="card">
+                <i class="fa-solid fa-brain fa-3x" style="color:var(--primary); margin-bottom: 0.5rem;"></i>
+                <h3>Rayan</h3>
+                <div class="role">System Architect & MCP Lead</div>
+                <div class="desc">Architected the core intelligence layer using Model Context Protocol (MCP). Designed safety guards, anti-hallucination mechanisms, and clinical decision logic with mandatory doctor approval workflows.</div>
+            </div>
+            <div class="card">
+                <i class="fa-solid fa-comments fa-3x" style="color:var(--accent); margin-bottom: 0.5rem;"></i>
+                <h3>Muhtashim</h3>
+                <div class="role">NLP & Dialogue Lead</div>
+                <div class="desc">Developed the natural language processing pipeline including speech recognition (Whisper ASR), speaker diarization, dialogue management, and text-to-speech synthesis for patient-robot interaction.</div>
+            </div>
+            <div class="card">
+                <i class="fa-solid fa-eye fa-3x" style="color:#f59e0b; margin-bottom: 0.5rem;"></i>
+                <h3>Shehroz</h3>
+                <div class="role">Computer Vision & Perception Lead</div>
+                <div class="desc">Built the multimodal perception system using Vision-Based Emotion Recognition, OpenFace 2.0 for pain detection, and integrated facial analysis for real-time patient emotional state monitoring.</div>
+            </div>
+        </div>
+
+        <h2 class="section-title" style="font-size: 1.4rem;">🎓 Faculty Advisors</h2>
+        <div class="team-grid" style="margin-bottom: 4rem; max-width: 900px; margin-left: auto; margin-right: auto;">
+            <div class="card" style="border-top-color: #64748b;">
+                <i class="fa-solid fa-user-tie fa-2x" style="color:#64748b; margin-bottom: 0.5rem;"></i>
+                <h3>Dr. Ali Raza</h3>
+                <div class="advisor-badge">Main Advisor</div>
+            </div>
+            <div class="card" style="border-top-color: #64748b;">
+                <i class="fa-solid fa-user-tie fa-2x" style="color:#64748b; margin-bottom: 0.5rem;"></i>
+                <h3>Dr. Rzi Abbas</h3>
+                <div class="advisor-badge">Co-Advisor</div>
+            </div>
+            <div class="card" style="border-top-color: #64748b;">
+                <i class="fa-solid fa-user-tie fa-2x" style="color:#64748b; margin-bottom: 0.5rem;"></i>
+                <h3>Ma'am Qurat-ul-Ain</h3>
+                <div class="advisor-badge">Co-Advisor</div>
+            </div>
+        </div>
+
+        <h2 class="section-title">🏗️ System Architecture</h2>
+        <div style="text-align: center; margin-bottom: 1.5rem;">
+            <div class="instruction">
+                <i class="fa-solid fa-mouse-pointer"></i> 
+                <strong>Interactive Navigation:</strong> Click on colored blocks to explore each module. 
+                Use <strong>"Detailed Diagram"</strong> button for comprehensive technical architecture.
+            </div>
+        </div>
+
+        <div class="diagram-container">
+            <div class="controls">
+                <div class="breadcrumb">
+                    <i class="fa-solid fa-location-dot"></i>
+                    <span id="breadCrumb" class="active">Triangular Interaction Model</span>
+                </div>
+                
+                <div class="btn-group" id="navButtons" style="display:none;">
+                    <button class="btn btn-back" id="btnBack">
+                        <i class="fa-solid fa-arrow-left"></i> Back
+                    </button>
+                    
+                    <button class="btn btn-detail" id="btnDetail" style="display:none;">
+                        <i class="fa-solid fa-diagram-project"></i> Detailed Architecture
+                    </button>
+
+                    <button class="btn btn-home" onclick="goHome()">
+                        <i class="fa-solid fa-house"></i> Home
+                    </button>
+                </div>
+            </div>
+
+            <div id="view-triangle" class="diagram-view active">
+                <div class="mermaid">
+                    graph TD
+                        classDef robot fill:#e0f2fe,stroke:#0284c7,stroke-width:3px;
+                        classDef human fill:#fff7ed,stroke:#c2410c,stroke-width:2px;
+
+                        P["👵 PATIENT<br/>User / Care Recipient"]:::human
+                        D["👨‍⚕️ DOCTOR<br/>Clinical Supervisor"]:::human
+                        R["🤖 VITALLINK ROBOT<br/>AI Healthcare Assistant<br/><br/>Click to Explore System"]:::robot
+
+                        P <-->|Audio & Visual Monitoring| R
+                        R <-->|Safety Alerts & Verification| D
+                        D -.->|Treatment Plan| P
+
+                        click R callback "Explore internal architecture"
+                </div>
+            </div>
+
+            <div id="view-robot" class="diagram-view">
+                <div class="mermaid">
+                    graph LR
+                        classDef shehroz fill:#fff3e0,stroke:#f59e0b,stroke-width:3px;
+                        classDef muhtashim fill:#f0fdf4,stroke:#10b981,stroke-width:3px;
+                        classDef rayan fill:#e0f2fe,stroke:#0284c7,stroke-width:4px;
+                        classDef output fill:#f1f5f9,stroke:#64748b,stroke-width:2px;
+
+                        subgraph INPUTS [" 📥 INPUT LAYER "]
+                            direction TB
+                            MOD_A["MODULE A: COMPUTER VISION<br/>Emotion Recognition & Pain Detection<br/>Lead: Shehroz<br/><br/>Click for Details"]:::shehroz
+                            MOD_B["MODULE B: NLP PIPELINE<br/>Speech Recognition & Dialogue<br/>Lead: Muhtashim<br/><br/>Click for Details"]:::muhtashim
+                        end
+
+                        subgraph PROCESS [" 🧠 PROCESSING LAYER "]
+                            MOD_C["MODULE C: MCP SERVER<br/>Clinical Intelligence & Decision Engine<br/>Lead: Rayan<br/><br/>Click for Details"]:::rayan
+                        end
+
+                        subgraph OUTPUTS [" 📤 OUTPUT LAYER "]
+                            SPK["🔊 AUDIO OUTPUT<br/>Text-to-Speech System"]:::output
+                            DB["💾 EHR DATABASE<br/>FHIR-Compliant Records"]:::output
+                        end
+
+                        MOD_A -->|Emotion Tags & Pain Scores| MOD_C
+                        MOD_B -->|Transcribed Text & Entities| MOD_C
+                        MOD_C -->|Natural Language Response| SPK
+                        MOD_C -->|Clinical Updates| DB
+
+                        click MOD_A callbackShehroz "Vision Module Details"
+                        click MOD_B callbackMuhtashim "NLP Module Details"
+                        click MOD_C callbackRayan "MCP Module Details"
+                </div>
+            </div>
+
+            <div id="view-shehroz" class="diagram-view">
+                <h3 style="color:#f59e0b;">📷 Computer Vision Module - Overview</h3>
+                <div class="mermaid">
+                    graph TD
+                        classDef input fill:#fff3e0,stroke:#f59e0b,stroke-width:2px;
+                        classDef proc fill:#ffffff,stroke:#333,stroke-width:2px;
+                        classDef out fill:#f0fdf4,stroke:#10b981,stroke-width:2px;
+
+                        CAM["📷 Camera Input<br/>Real-time Video Feed"]:::input
+                        
+                        subgraph V_PROC ["Vision Processing Pipeline"]
+                            VBEM["Vision-Based Emotion Model<br/>Analyzes Brow & Chin Movement"]:::proc
+                            OF2["OpenFace 2.0<br/>Action Units & Pain Scale"]:::proc
+                            DOM["Dominant Emotion Calculator<br/>Aggregates Last 60 Frames"]:::proc
+                        end
+                        
+                        FINAL_EMO["Aggregated Emotion Output<br/>Confidence Score + Label"]:::out
+                        MCP_CONN["To MCP Server<br/>For Clinical Decision"]:::out
+
+                        CAM --> VBEM
+                        CAM --> OF2
+                        VBEM --> DOM
+                        OF2 --> FINAL_EMO
+                        DOM --> FINAL_EMO
+                        FINAL_EMO --> MCP_CONN
+                </div>
+            </div>
+
+            <div id="view-muhtashim" class="diagram-view">
+                <h3 style="color:#10b981;">🎤 NLP Module - Overview</h3>
+                <div class="mermaid">
+                    flowchart LR
+                        classDef main fill:#ecfdf5,stroke:#10b981,stroke-width:2px;
+                        classDef sub fill:#fff,stroke:#333,stroke-width:2px;
+
+                        MIC["🎤 Microphone<br/>Audio Capture"]:::main
+                        
+                        subgraph AUDIO ["Audio Processing Pipeline"]
+                            VAD["Voice Activity Detection<br/>Silero VAD"]:::sub
+                            ASR["Speech Recognition<br/>Whisper Large-v3"]:::sub
+                            DIA["Dialogue Manager<br/>Entity Extraction"]:::sub
+                        end
+
+                        MCP_OUT["To MCP Server<br/>Processed Text"]:::main
+
+                        MIC --> VAD
+                        VAD --> ASR
+                        ASR --> DIA
+                        DIA --> MCP_OUT
+                </div>
+            </div>
+
+            <div id="view-rayan" class="diagram-view">
+                <h3 style="color:#0284c7;">🧠 MCP Module - Overview</h3>
+                <div class="mermaid">
+                    graph TD
+                        classDef phase fill:#f0f9ff,stroke:#0284c7,stroke-width:2px;
+                        classDef human fill:#fff7ed,stroke:#c2410c,stroke-width:2px;
+                        classDef act fill:#f0fdf4,stroke:#15803d,stroke-width:2px;
+
+                        INPUTS["📥 Multimodal Inputs<br/>Vision + NLP Data"]
+
+                        subgraph P2 [" 🔍 INTELLIGENT ANALYSIS "]
+                            UNDERSTAND["Context Understanding<br/>3-Buffer System"]
+                            SAFE["🛡️ Safety Checks<br/>Drug Interactions & Allergies"]
+                            EMP["❤️ Confusion Detection<br/>Score: 0-10"]
+                        end
+
+                        subgraph P3 [" 👨‍⚕️ APPROVAL WORKFLOW "]
+                            PROP["📝 Propose EHR Update"]
+                            DOC{"Doctor Approves?<br/>YES / NO"}:::human
+                        end
+
+                        subgraph P4 [" ⚡ ACTIONS "]
+                            TTS["🗣️ Voice Response<br/>Patient Education"]:::act
+                            LOG["💾 Update Database<br/>FHIR Records"]:::act
+                        end
+
+                        INPUTS --> UNDERSTAND
+                        UNDERSTAND --> SAFE
+                        UNDERSTAND --> EMP
+                        SAFE --> PROP
+                        PROP --> DOC
+                        
+                        DOC -->|✅ Approved| TTS
+                        DOC -->|✅ Approved| LOG
+                        DOC -->|❌ Rejected| LOG
+                        EMP -->|High Confusion| TTS
+                        
+                        class P2,P3,P4 phase
+                </div>
+            </div>
+
+            <div id="view-shehroz-detail" class="diagram-view">
+                <h3 style="color:#f59e0b;">📷 Computer Vision Module - Detailed Architecture</h3>
+                <div class="mermaid">
+                    graph TD
+                        classDef sensor fill:#fff3e0,stroke:#f59e0b,stroke-width:2px;
+                        classDef process fill:#ffffff,stroke:#333,stroke-width:2px;
+                        classDef integrate fill:#e0f2f1,stroke:#00695c,stroke-width:2px;
+                        classDef output fill:#f0fdf4,stroke:#10b981,stroke-width:2px;
+
+                        subgraph SENSORS ["Sensor Inputs"]
+                            CAM["📷 Camera Feed<br/>30 FPS Video"]:::sensor
+                            MIC["🎤 Microphone<br/>Audio Stream"]:::sensor
+                        end
+
+                        subgraph VISION_PROCESSING ["Vision Processing Engine"]
+                            VBEM["Vision-Based Emotion Model<br/>Facial Landmark Detection<br/>Brow/Chin Movement Analysis"]:::process
+                            OF2["OpenFace 2.0 Framework<br/>68-Point Facial Landmarks<br/>Action Unit Detection<br/>Pain Intensity Scoring"]:::process
+                            DOM["Temporal Aggregation<br/>Dominant Emotion Calculation<br/>Rolling Window: 60 Frames"]:::process
+                        end
+
+                        subgraph MULTIMODAL ["Multimodal Integration"]
+                            NLP_STT["Speech-to-Text<br/>Whisper ASR"]:::integrate
+                            TEXT_EMO["Text-Based Sentiment<br/>Emotion Extraction"]:::integrate
+                            PMH["Mental Health Assessment<br/>Pain Pattern Recognition"]:::integrate
+                        end
+
+                        subgraph OUTPUT_DECISION ["Output & Decision Layer"]
+                            FINAL_EMO["Aggregated Emotion State<br/>Vision + Audio + Text<br/>Confidence Score + Label"]:::output
+                            DOC["👨‍⚕️ Doctor Dashboard<br/>Real-time Monitoring"]:::output
+                            MCP["MCP Server & EHR<br/>Clinical Records"]:::output
+                            ROBOT["🤖 Robot Conversation<br/>Context-Aware Response"]:::output
+                        end
+
+                        CAM --> VBEM
+                        CAM --> OF2
+                        VBEM -->|Frame Analysis| DOM
+                        OF2 -->|Action Units + Pain| FINAL_EMO
+                        DOM -->|Temporal Pattern| FINAL_EMO
+                        MIC --> TEXT_EMO
+                        MIC --> NLP_STT
+                        NLP_STT -->|Transcription| TEXT_EMO
+                        NLP_STT -->|Voice Data| ROBOT
+                        TEXT_EMO -->|Sentiment| PMH
+                        TEXT_EMO -->|Text Analysis| MCP
+                        PMH -->|Pain/Mental Flags| FINAL_EMO
+                        FINAL_EMO -->|Real-time Status| DOC
+                        FINAL_EMO -->|Clinical Data| MCP
+                        MCP -->|Updates| DOC
+                        DOC -->|Commands| MCP
+                        DOC -->|Directives| ROBOT
+
+                        class SENSORS,VISION_PROCESSING,MULTIMODAL,OUTPUT_DECISION phase
+                </div>
+            </div>
+
+            <div id="view-muhtashim-detail" class="diagram-view">
+                <h3 style="color:#10b981;">🎤 NLP Module - Detailed Architecture</h3>
+                <div class="mermaid">
+                    flowchart TB
+                        classDef main fill:#ecfdf5,stroke:#10b981,stroke-width:2px;
+                        classDef audio fill:#e0f2f1,stroke:#00796b,stroke-width:2px;
+                        classDef dialogue fill:#f0fdf4,stroke:#059669,stroke-width:2px;
+                        classDef llm fill:#dbeafe,stroke:#0369a1,stroke-width:2px;
+                        classDef medical fill:#fef3c7,stroke:#d97706,stroke-width:2px;
+
+                        subgraph MAIN["Main Controller: main_doc_patient.py"]
+                            A1["System Initialization"]:::main --> A2["Create Directories"]
+                            A2 --> A3["Initialize DialogueManager"]
+                            A3 --> A4["Initialize AudioHandler"]
+                            A4 --> A5["Start Listening Loop"]
+                            A5 --> A6["Process Utterances"]
+                            A6 --> A7["Save Session Data"]
+                        end
+
+                        subgraph AUDIO["Audio Processing Module"]
+                            B1["Microphone Capture"]:::audio --> B2["Audio Buffer"]
+                            B2 --> B3["Silero VAD<br/>Voice Activity Detection"]
+                            B3 -->|Speech Detected| B4["Append to Utterance"]
+                            B3 -->|Silence Detected| B5["End Utterance"]
+                            B5 --> B6["Whisper ASR<br/>Speech-to-Text"]
+                            B6 --> B7["Speaker Diarization"]
+                            B7 --> B8["Infer Speaker Identity"]
+                            B8 --> B9["Send to DialogueManager"]
+                            B9 --> B10["TTS Output"]
+                        end
+
+                        subgraph DIALOGUE["Dialogue Management System"]
+                            C1["Receive Sentence"]:::dialogue --> C2["Buffer Segments"]
+                            C2 --> C3["Detect Switch/End"]
+                            C3 -->|Flush Trigger| C4["Finalize Utterance"]
+                            C4 --> C5["Extract Patient Info"]
+                            C5 --> C6["Extract Medical Entities"]
+                            C6 --> C7["Detect Emotion"]
+                            C7 --> C8["Update Conversation History"]
+                            C8 --> C9["Generate Reply via LLM"]
+                            C9 --> C10["Return to Audio Output"]
+                        end
+
+                        subgraph LLM["LLM Integration: Gemini API"]
+                            D1["Receive Context"]:::llm --> D2["Format Messages"]
+                            D2 --> D3["Call Gemini 2.5 Flash"]
+                            D3 --> D4["Receive AI Response"]
+                            D4 --> D5["Return Response"]
+                        end
+
+                        subgraph MED["Medical Knowledge Base"]
+                            E1["Entity Extraction"]:::medical --> E2["Query Disease Database"]
+                            E2 --> E3["Fuzzy Matching Algorithm"]
+                            E3 --> E4["Return Symptoms & Info"]
+                        end
+
+                        A4 --> AUDIO
+                        AUDIO --> DIALOGUE
+                        DIALOGUE --> LLM
+                        DIALOGUE --> MED
+                        LLM --> DIALOGUE
+                        MED --> DIALOGUE
+                        DIALOGUE --> B10
+                </div>
+            </div>
+
+            <div id="view-rayan-detail" class="diagram-view">
+                <h3 style="color:#0284c7;">🧠 MCP Module - Detailed Architecture</h3>
+                <div class="mermaid">
+                    graph TB
+                        subgraph INPUT["INPUT LAYER"]
+            MIC["Microphone Input"]
+            NLP["NLP Transcription Module<br/>Muhtashim<br/>Converts Speech to Text"]
+            EMO["Emotion Sensor Module<br/>Shehroz<br/>Detects Patient Emotional State"]
+            
+            MIC -->|Audio Stream| NLP
+            EMO -->|JSON: emotion + confidence| EMOTION_FILE
+        end
+        
+        subgraph ACTORS["CLINICAL ACTORS"]
+            DOC["Doctor<br/>In-Person/Remote<br/>Final Authority"]
+            PAT["Patient<br/>Mrs. Jenkins<br/>Information Consumer"]
+        end
+        
+        subgraph ROBOT["AI ROBOT CORE - FULL CONTEXT AWARENESS"]
+            ROBOT_BRAIN["Clinical AI Assistant<br/>Gemini 2.5 Flash<br/>Context Window: 1M tokens"]
+            
+            subgraph ANTI_HALLUCINATION["ANTI-HALLUCINATION LAYER"]
+                GROUND["Grounded Responses Only<br/>Uses MCP Resources<br/>No fabricated data"]
+                VERIFY["Source Verification<br/>Every claim traced to:<br/>EHR data or Conversation logs"]
+                UNCERTAIN["Uncertainty Handling<br/>If data missing:<br/>Admits I cannot find this<br/>NOT: Making up information"]
+            end
+            
+            subgraph CONTEXT["Context Analysis Engine"]
+                MULTI["Multi-Buffer Context Processor<br/>Simultaneous Access to 3 Buffers"]
+                TIMELINE["Temporal Analysis Engine<br/>Timestamp Correlation<br/>Time format tracking"]
+                CORRELATION["Cross-Reference System<br/>Links Doctor-Patient-Robot<br/>conversations together"]
+            end
+            
+            subgraph AWARENESS["Cognitive Awareness System"]
+                CONF["Confusion Detection<br/>Score: 0-10<br/>Triggers at threshold"]
+                CTX["Context Depth Tracker<br/>Counts exchanges<br/>Delays intervention"]
+                SAFETY["Safety Monitor<br/>Drug interactions<br/>Allergy checks<br/>Contraindications"]
+            end
+            
+            ROBOT_BRAIN --> ANTI_HALLUCINATION
+            ANTI_HALLUCINATION --> GROUND
+            ANTI_HALLUCINATION --> VERIFY
+            ANTI_HALLUCINATION --> UNCERTAIN
+            
+            ROBOT_BRAIN --> MULTI
+            MULTI --> TIMELINE
+            MULTI --> CORRELATION
+            
+            ROBOT_BRAIN --> CONF
+            ROBOT_BRAIN --> CTX
+            ROBOT_BRAIN --> SAFETY
+        end
+        
+        subgraph GUARD["PERMISSION GUARD LAYER - MANDATORY APPROVAL"]
+            PENDING["Pending Action Queue<br/>Stores proposed changes<br/>awaits approval"]
+            
+            subgraph APPROVAL_FLOW["Approval Workflow"]
+                PROPOSE["1. Robot Proposes Update<br/>I would like to update<br/>the medical record"]
+                DISPLAY["2. Show Proposed Change<br/>Add medication: Metformin<br/>Update status: inactive"]
+                WAIT["3. Wait for Doctor Response<br/>Accepts: yes confirm approve<br/>Rejects: no cancel reject"]
+                EXECUTE["4. Execute ONLY if Approved<br/>Call MCP Tool"]
+                REJECT["4. Cancel if Rejected<br/>Log rejection"]
+            end
+            
+            PENDING --> PROPOSE
+            PROPOSE --> DISPLAY
+            DISPLAY --> WAIT
+            WAIT -->|Doctor: YES| EXECUTE
+            WAIT -->|Doctor: NO| REJECT
+            
+            subgraph GUARD_RULES["Guard Rules - NEVER VIOLATED"]
+                RULE1["NO autonomous updates<br/>Zero exceptions"]
+                RULE2["ALL updates require<br/>explicit doctor approval"]
+                RULE3["Log ALL approval<br/>requests and responses"]
+                RULE4["Cannot bypass<br/>approval system"]
+            end
+        end
+        
+        subgraph MCP["MCP SERVER - MODEL CONTEXT PROTOCOL"]
+            SERVER["FastMCP Server<br/>server.py<br/>Handles all data requests"]
+            
+            subgraph RESOURCES["RESOURCES - Read-Only Access"]
+                RES_EHR["patient://ehr<br/>FHIR Medical Record<br/>Returns formatted summary"]
+                RES_EMO["robot://emotion<br/>Current Emotion<br/>From live_emotion.json"]
+                RES_CLIN["robot://clinical_dialogue<br/>Doctor and Patient<br/>dialogue_buffer.txt<br/>WITH TIMESTAMPS"]
+                RES_HIST["robot://robot_history<br/>Robot Actions Log<br/>robot_conversation.txt<br/>WITH TIMESTAMPS"]
+                RES_PAT["robot://patient_robot_conversation<br/>Patient and Robot<br/>patient_robot_buffer.txt<br/>WITH TIMESTAMPS"]
+            end
+            
+            subgraph TOOLS["TOOLS - Write Access Guarded"]
+                TOOL_STATUS["get_item_status<br/>Lookup diagnosis medication<br/>READ ONLY"]
+                TOOL_UPDATE["update_clinical_status<br/>Change status<br/>REQUIRES APPROVAL"]
+                TOOL_ADD_DX["add_patient_diagnosis<br/>Add new diagnosis<br/>REQUIRES APPROVAL"]
+                TOOL_ADD_MED["add_medication<br/>Add new medication<br/>REQUIRES APPROVAL"]
+            end
+            
+            SERVER --> RES_EHR
+            SERVER --> RES_EMO
+            SERVER --> RES_CLIN
+            SERVER --> RES_HIST
+            SERVER --> RES_PAT
+            SERVER --> TOOL_STATUS
+            SERVER --> TOOL_UPDATE
+            SERVER --> TOOL_ADD_DX
+            SERVER --> TOOL_ADD_MED
+        end
+        
+        subgraph STORAGE["DATA STORAGE LAYER - Persistent Files"]
+            EHR[("standard_ehr.json<br/>FHIR Bundle Format<br/>Complete Medical Record")]
+            CLIN_BUF["dialogue_buffer.txt<br/>Doctor and Patient conversations<br/>Timestamped entries"]
+            ROBOT_LOG["robot_conversation.txt<br/>Robot actions and responses<br/>Timestamped entries"]
+            PAT_ROBOT["patient_robot_buffer.txt<br/>Patient and Robot conversations<br/>Timestamped entries"]
+            ARCHIVE["patient_visit_history.txt<br/>Complete visit archives<br/>Format: VISIT with date-time"]
+            EMOTION_FILE["live_emotion.json<br/>Current emotion data<br/>Updated by sensor module"]
+        end
+        
+        subgraph OUTPUT["OUTPUT LAYER"]
+            VOCAL["Vocal Response<br/>TTS System<br/>Patient education<br/>Clarifications"]
+            VISUAL["Visual Display<br/>Console UI<br/>Confusion meter<br/>Status updates"]
+            UPDATE["EHR Updates<br/>ONLY After Approval<br/>Logged actions"]
+            MONITOR["Silent Monitoring<br/>Background observation<br/>No output"]
+        end
+        
+        NLP -->|Transcribed: DOCTOR PATIENT| DOC
+        NLP -->|Transcribed: DOCTOR PATIENT| PAT
+        DOC <-->|Clinical Discussion<br/>Logged to dialogue_buffer| PAT
+        DOC -->|DOCTOR: query<br/>Logged to robot_conversation| ROBOT_BRAIN
+        PAT -->|PATIENT: query<br/>Logged to patient_robot_buffer| ROBOT_BRAIN
+        
+        ROBOT_BRAIN -->|Reads ALL 3 buffers<br/>simultaneously for context| MULTI
+        
+        ROBOT_BRAIN -->|Clarification Info| DOC
+        ROBOT_BRAIN -->|Patient Education<br/>Simple language| PAT
+        
+        ROBOT_BRAIN <-->|MCP Protocol<br/>JSON-RPC| SERVER
+        
+        RES_EHR -->|Read| EHR
+        RES_EMO -->|Read| EMOTION_FILE
+        RES_CLIN -->|Read with timestamps| CLIN_BUF
+        RES_HIST -->|Read with timestamps| ROBOT_LOG
+        RES_PAT -->|Read with timestamps| PAT_ROBOT
+        
+        ROBOT_BRAIN -->|Proposes update| PENDING
+        PENDING -->|Awaits approval| DOC
+        DOC -->|YES NO| PENDING
+        
+        EXECUTE -->|Approved write| TOOL_UPDATE
+        EXECUTE -->|Approved write| TOOL_ADD_DX
+        EXECUTE -->|Approved write| TOOL_ADD_MED
+        
+        TOOL_UPDATE -->|Write to EHR<br/>ONLY after approval| EHR
+        TOOL_ADD_DX -->|Write to EHR<br/>ONLY after approval| EHR
+        TOOL_ADD_MED -->|Write to EHR<br/>ONLY after approval| EHR
+        
+        DOC -.->|Timestamp log| CLIN_BUF
+        PAT -.->|Timestamp log| CLIN_BUF
+        PAT -.->|Timestamp log| PAT_ROBOT
+        ROBOT_BRAIN -.->|Timestamp log| ROBOT_LOG
+        ROBOT_BRAIN -.->|Timestamp log| PAT_ROBOT
+        
+        CLIN_BUF -.->|NEW VISIT command<br/>Archives with visit ID| ARCHIVE
+        ROBOT_LOG -.->|NEW VISIT command| ARCHIVE
+        PAT_ROBOT -.->|NEW VISIT command| ARCHIVE
+        
+        ROBOT_BRAIN -->|Mode: ASK_CLARIFICATION<br/>Score 5-8| VOCAL
+        ROBOT_BRAIN -->|Mode: REPORT_INFO| VOCAL
+        ROBOT_BRAIN -->|All modes display<br/>Confusion meter| VISUAL
+        EXECUTE -->|Successful update| UPDATE
+        ROBOT_BRAIN -->|Mode: MONITOR WAIT<br/>Score 0-4| MONITOR
+        
+        DOC -.->|Remote via<br/>Video Call Online| PAT
+        DOC -->|Remote commands<br/>Online access| ROBOT_BRAIN
+        
+        GROUND -.->|Verifies against| RES_EHR
+        GROUND -.->|Verifies against| RES_CLIN
+        GROUND -.->|Verifies against| RES_HIST
+        
+        classDef inputStyle fill:#87ceeb,stroke:#000,stroke-width:2px,color:#000
+        classDef actorStyle fill:#ffd700,stroke:#000,stroke-width:2px,color:#000
+        classDef robotStyle fill:#dda0dd,stroke:#000,stroke-width:3px,color:#000
+        classDef guardStyle fill:#ff6b6b,stroke:#000,stroke-width:4px,stroke-dasharray: 5 5,color:#000
+        classDef mcpStyle fill:#90ee90,stroke:#000,stroke-width:2px,color:#000
+        classDef storageStyle fill:#ffb347,stroke:#000,stroke-width:2px,color:#000
+        classDef outputStyle fill:#ffb6c1,stroke:#000,stroke-width:2px,color:#000
+        classDef readOnlyStyle fill:#7fffd4,stroke:#000,stroke-width:1px,color:#000
+        classDef writeStyle fill:#ff9999,stroke:#000,stroke-width:2px,color:#000
+        classDef antiHallucinationStyle fill:#ffff99,stroke:#000,stroke-width:3px,color:#000
+        
+        class MIC,NLP,EMO inputStyle
+        class DOC,PAT actorStyle
+        class ROBOT_BRAIN,CONF,CTX,SAFETY,MULTI,TIMELINE,CORRELATION robotStyle
+        class PENDING,PROPOSE,DISPLAY,WAIT,EXECUTE,REJECT,RULE1,RULE2,RULE3,RULE4 guardStyle
+        class GROUND,VERIFY,UNCERTAIN antiHallucinationStyle
+        class SERVER mcpStyle
+        class RES_EHR,RES_EMO,RES_CLIN,RES_HIST,RES_PAT readOnlyStyle
+        class TOOL_STATUS,TOOL_UPDATE,TOOL_ADD_DX,TOOL_ADD_MED writeStyle
+        class EHR,CLIN_BUF,ROBOT_LOG,PAT_ROBOT,ARCHIVE,EMOTION_FILE storageStyle
+        class VOCAL,VISUAL,UPDATE,MONITOR outputStyle
+                </div>
+            </div>
+
+            <div id="zoomControls" style="display:none; position: absolute; bottom: 20px; right: 20px; z-index: 100; flex-direction: column; gap: 5px;">
+                <button onclick="zoomIn()" class="btn" style="background:white; border:1px solid #ccc; padding:5px 10px; font-size:1.2rem;">+</button>
+                <button onclick="zoomOut()" class="btn" style="background:white; border:1px solid #ccc; padding:5px 10px; font-size:1.2rem;">-</button>
+                <button onclick="resetZoom()" class="btn" style="background:white; border:1px solid #ccc; padding:5px 10px; font-size:1.2rem;">⟲</button>
+            </div>
+        </div>
+
+        <footer>
+            <p>&copy; 2026 <strong>VitalLink Project Group</strong>. Department of Mechatronics & Control Engineering.</p>
+        </footer>
+    </div>
+
+    <script>
+        // 1. Initialize Mermaid
+        mermaid.initialize({ 
+            startOnLoad: false,
+            theme: 'default',
+            securityLevel: 'loose',
+            flowchart: { htmlLabels: true, curve: 'basis' }
+        });
+
+        // 2. Zoom Logic Variables & Functions
+        let panZoomInstance = null;
+
+        function enableZoom(viewId) {
+            // Destroy old instance if it exists to prevent glitches
+            if (panZoomInstance) { 
+                panZoomInstance.destroy(); 
+                panZoomInstance = null; 
+            }
+            
+            // Wait slightly for Mermaid to render the SVG before zooming
+            setTimeout(() => {
+                const svgElement = document.querySelector(`#${viewId} svg`);
+                if (svgElement) {
+                    // CRITICAL: Force SVG to take full space and remove restrictions
+                    svgElement.style.maxWidth = "none"; 
+                    svgElement.style.height = "100%";
+                    svgElement.style.width = "100%";
+                    
+                    panZoomInstance = svgPanZoom(svgElement, {
+                        zoomEnabled: true, 
+                        controlIconsEnabled: false, 
+                        fit: true, 
+                        center: true, 
+                        minZoom: 0.1, 
+                        maxZoom: 10
+                    });
+                    
+                    // Show the zoom control buttons
+                    document.getElementById('zoomControls').style.display = 'flex';
+                }
+            }, 200); // 200ms delay to ensure Mermaid rendering is done
+        }
+
+        // Helper functions for zoom buttons
+        window.zoomIn = function() { if(panZoomInstance) panZoomInstance.zoomIn(); };
+        window.zoomOut = function() { if(panZoomInstance) panZoomInstance.zoomOut(); };
+        window.resetZoom = function() { if(panZoomInstance) panZoomInstance.resetZoom(); };
+
+        // Global State Configuration
+        const views = {
+            'view-triangle': { title: 'Triangular Interaction Model', showBack: false, showDetail: false },
+            'view-robot': { title: 'System Overview (Robot Internal)', showBack: true, showDetail: false, backTarget: 'view-triangle' },
+            'view-shehroz': { title: 'Computer Vision Module', showBack: true, showDetail: true, backTarget: 'view-robot', detailTarget: 'view-shehroz-detail' },
+            'view-muhtashim': { title: 'NLP Module', showBack: true, showDetail: true, backTarget: 'view-robot', detailTarget: 'view-muhtashim-detail' },
+            'view-rayan': { title: 'MCP Module', showBack: true, showDetail: true, backTarget: 'view-robot', detailTarget: 'view-rayan-detail' },
+            'view-shehroz-detail': { title: 'Detailed Vision Architecture', showBack: true, showDetail: false, backTarget: 'view-shehroz' },
+            'view-muhtashim-detail': { title: 'Detailed NLP Architecture', showBack: true, showDetail: false, backTarget: 'view-muhtashim' },
+            'view-rayan-detail': { title: 'Detailed MCP Architecture', showBack: true, showDetail: false, backTarget: 'view-rayan' }
+        };
+
+        let currentViewId = 'view-triangle';
+
+        // Global Callback Functions for Click Interactions
+        window.callback = function() { navigateTo('view-robot'); };
+        window.callbackShehroz = function() { navigateTo('view-shehroz'); };
+        window.callbackMuhtashim = function() { navigateTo('view-muhtashim'); };
+        window.callbackRayan = function() { navigateTo('view-rayan'); };
+
+        function navigateTo(viewId) {
+            // 1. Hide all views
+            document.querySelectorAll('.diagram-view').forEach(el => el.classList.remove('active'));
+            
+            // 2. Show target view
+            const targetView = document.getElementById(viewId);
+            if (!targetView) return;
+            targetView.classList.add('active');
+            
+            // 3. Update Controls based on state configuration
+            const config = views[viewId];
+            document.getElementById('breadCrumb').textContent = config.title;
+            
+            // Button Visibility Logic
+            const navButtons = document.getElementById('navButtons');
+            navButtons.style.display = (viewId === 'view-triangle') ? 'none' : 'flex';
+
+            const btnBack = document.getElementById('btnBack');
+            if (config.showBack) {
+                btnBack.style.display = 'flex';
+                btnBack.onclick = function() { navigateTo(config.backTarget); };
+            } else {
+                btnBack.style.display = 'none';
+            }
+
+            const btnDetail = document.getElementById('btnDetail');
+            if (config.showDetail) {
+                btnDetail.style.display = 'flex';
+                btnDetail.onclick = function() { navigateTo(config.detailTarget); };
+            } else {
+                btnDetail.style.display = 'none';
+            }
+
+            // 4. Render Mermaid & Enable Zoom for ALL views
+            const mermaidDiv = targetView.querySelector('.mermaid');
+            
+            // Reset zoom controls temporarily
+            document.getElementById('zoomControls').style.display = 'none';
+            if (panZoomInstance) { panZoomInstance.destroy(); panZoomInstance = null; }
+
+            if (mermaidDiv) {
+                // Initialize Mermaid if it hasn't been rendered yet
+                if (!mermaidDiv.getAttribute('data-processed')) {
+                    mermaid.init(undefined, mermaidDiv);
+                }
+                
+                // UNIVERSAL ZOOM: Apply zoom to this view, regardless of what it is
+                enableZoom(viewId);
+            }
+
+            // 5. Scroll to top of diagram container
+            const container = document.querySelector('.diagram-container');
+            container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            currentViewId = viewId;
+        }
+
+        function goHome() {
+            navigateTo('view-triangle');
+        }
+
+        // Initialize First View on Load
+        window.onload = function() {
+            navigateTo('view-triangle');
+        }
+    </script>
+</body>
+</html>

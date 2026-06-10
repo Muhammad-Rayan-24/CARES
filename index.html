@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VitalLink | Multimodal Interactive Healthcare Companion</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Core Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Modular Custom Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Third-Party Drawing and Zoom Engines -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
+</head>
+<body>
+
+    <!-- Ambient glows -->
+    <div class="glow-blob blob-1"></div>
+    <div class="glow-blob blob-2"></div>
+    <div class="glow-blob blob-3"></div>
+    <div class="glow-blob blob-4"></div>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="top-badge">
+                <span class="dot"></span>
+                <span>Final Year Project Demo • Year 2026</span>
+            </div>
+            <h1>
+                <span class="title-gradient">The Intelligent Gateway to</span><br>
+                <span class="subtitle-gradient">Safe, Multimodal Care</span>
+            </h1>
+            <p>
+                VitalLink is an autonomous healthcare companion robot bridging dialogue between patients and clinicians. Observing patient emotions, pain, and vocal requests while enforcing doctor-in-the-loop validation for EHR updates.
+            </p>
+            <div class="hero-ctas">
+                <button class="btn-premium btn-primary-glow" onclick="scrollToDiagrams()">
+                    <i class="fa-solid fa-diagram-project"></i> Interactive System Architecture
+                </button>
+                <button class="btn-premium btn-secondary-outline" onclick="scrollToSim()">
+                    <i class="fa-solid fa-terminal"></i> Launch Clinical Simulator
+                </button>
+            </div>
+
+            <!-- High-Fidelity Simulator Frame -->
+            <div id="clinicalSimulator" class="mockup-frame">
+                <div class="mockup-header">
+                    <div class="window-controls">
+                        <div class="window-dot window-red"></div>
+                        <div class="window-dot window-yellow"></div>
+                        <div class="window-dot window-green"></div>
+                    </div>
+                    <div class="mockup-title">
+                        <i class="fa-solid fa-laptop-medical"></i> CLINICAL CONTROL DASHBOARD v2.5
+                    </div>
+                    <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--success); display: flex; align-items: center; gap: 0.4rem;">
+                        <span style="display:inline-block; width:6px; height:6px; background-color:var(--success); border-radius:50%; box-shadow:0 0 6px var(--success);"></span> LIVE
+                    </div>
+                </div>
+
+                <!-- Scenario Grid -->
+                <div class="sim-grid">
+                    <!-- Column 1: Live Feed / Computer Vision Monitoring -->
+                    <div class="sim-left">
+                        <div class="feed-container">
+                            <canvas id="canvasFx" style="position:absolute; inset:0; pointer-events:none; z-index:1; width:100%; height:100%;"></canvas>
+                            <!-- Smart video player with automatic image fallback -->
+                            <video id="feedVideo" class="feed-img-placeholder" autoplay loop muted playsinline style="display: none; width: 100%; height: 100%; object-fit: cover;">
+                                <source src="assests/robot_video.mp4" type="video/mp4">
+                            </video>
+                            <img src="assests/robot.png" alt="Robot Feed" class="feed-img-placeholder" id="feedImg">
+                            <div class="feed-overlay">
+                                <span class="feed-tag"><span class="pulsing-circle"></span>PATIENT FEED</span>
+                                <div class="feed-stats">
+                                    <div class="feed-stat-box">
+                                        <span class="feed-stat-label">DOMINANT AFFECT</span>
+                                        <span class="feed-stat-val" id="valEmotion" style="color:var(--accent);">CALIBRATING</span>
+                                    </div>
+                                    <div class="feed-stat-box">
+                                        <span class="feed-stat-label">PAIN SCORE (PSPI)</span>
+                                        <span class="feed-stat-val" id="valPain" style="color:var(--danger);">0.0 / 10</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="audio-monitor">
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Silero VAD / Audio Feed</span>
+                                <span id="vadStatus" style="font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted);">STANDBY</span>
+                            </div>
+                            <div class="wave-container" id="waveContainer">
+                                <!-- Populated Dynamically by simulation.js -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column 2: Dialogue Flow -->
+                    <div class="sim-center">
+                        <div style="font-size:0.75rem; color:var(--text-muted); font-weight:700; text-transform:uppercase; margin-bottom:1rem; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:0.5rem; display:flex; align-items:center; justify-content:space-between;">
+                            <span>Conversational Pipeline</span>
+                            <span style="font-family:var(--font-mono); font-size:0.7rem; color:var(--accent);" id="activeScenarioLabel">ROUTINE ADHERENCE</span>
+                        </div>
+                        <div class="dialog-container" id="dialogContainer">
+                            <!-- Populated Dynamically by simulation.js -->
+                        </div>
+                    </div>
+
+                    <!-- Column 3: Processing & Safety Guards (Rayan's MCP Server) -->
+                    <div class="sim-right">
+                        <div class="terminal-header">
+                            <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700; text-transform:uppercase; display:flex; align-items:center; gap:0.4rem;">
+                                <i class="fa-solid fa-terminal" style="color:var(--primary);"></i> Rayan's MCP Server Logs
+                            </span>
+                            <span style="font-family:var(--font-mono); font-size:0.7rem; color:var(--primary);">192.168.1.15</span>
+                        </div>
+                        <div class="terminal-logs" id="terminalLogs">
+                            <!-- Populated Dynamically by simulation.js -->
+                        </div>
+                        <!-- Physician-in-the-Loop Consent Gate -->
+                        <div class="gatekeeper-box" id="gatekeeperBox">
+                            <div class="gatekeeper-prompt">
+                                <i class="fa-solid fa-shield-halved"></i>
+                                <span>Awaiting Physician Consent...</span>
+                            </div>
+                            <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.4; margin-bottom:0.25rem;">
+                                The robot is requesting permission to write to standard_ehr.json (FHIR R4).
+                            </div>
+                            <div class="gatekeeper-btns">
+                                <button class="btn-gate btn-approve" id="btnApprove" disabled onclick="approveEHR()">
+                                    <i class="fa-solid fa-check"></i> APPROVE UPDATE
+                                </button>
+                                <button class="btn-gate btn-reject" id="btnReject" disabled onclick="rejectEHR()">
+                                    <i class="fa-solid fa-xmark"></i> REJECT
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulation Scenario Select Toolbar -->
+                <div class="sim-toolbar">
+                    <span class="sim-toolbar-label"><i class="fa-solid fa-sliders"></i> Simulation Scenario:</span>
+                    <button class="scen-btn active" onclick="loadScenario(0)" id="scenBtn0">
+                        <i class="fa-solid fa-pills"></i> 1. Medication Adherence
+                    </button>
+                    <button class="scen-btn" onclick="loadScenario(1)" id="scenBtn1">
+                        <i class="fa-solid fa-triangle-exclamation"></i> 2. Emergency Pain Spike
+                    </button>
+                    <button class="scen-btn" onclick="loadScenario(2)" id="scenBtn2">
+                        <i class="fa-solid fa-comments"></i> 3. Urdu Check-in
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Triangular Interaction Showcase Section -->
+    <section class="triangular-section">
+        <div class="container">
+            <div class="section-header">
+                <span class="top-badge">TRIANGULAR INTERACTION MODEL</span>
+                <h2>How Patient, Robot, and Doctor Collaborate</h2>
+                <p>Establishing zero autonomous writes. The robot observes patient affect and speech, processing data through the MCP clinical layers, presenting updates only as proposals requiring remote human verification.</p>
+            </div>
+            <div class="tri-grid">
+                <div class="tri-card tri-card-patient">
+                    <div class="tri-icon">
+                        <i class="fa-solid fa-hospital-user"></i>
+                    </div>
+                    <h3>1. Patient Interaction</h3>
+                    <p>Elderly patients communicate via speaking or vocal cues. A real-time camera captures micro-expressions, facial action units, and temporal shifts to quantify emotion and pain indexes.</p>
+                </div>
+                <div class="tri-card tri-card-robot">
+                    <div class="tri-icon">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <h3>2. AI Robot Processing</h3>
+                    <p>Aggregates multi-modal inputs. Runs a Silero VAD / ASR pipeline, checks active medication buffers, performs anti-hallucination source validation, and queries clinical knowledge libraries.</p>
+                </div>
+                <div class="tri-card tri-card-doctor">
+                    <div class="tri-icon">
+                        <i class="fa-solid fa-user-doctor"></i>
+                    </div>
+                    <h3>3. Doctor Authentication</h3>
+                    <p>Receives clean contextual digests. Confirms drug compatibility, reviews safety alerts, and either signs off or edits proposed treatment adjustments. Gated commits update persistent FHIR EHR files.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Capabilities Features Grid -->
+    <section class="features-section">
+        <div class="container">
+            <div class="section-header">
+                <span class="top-badge">TECHNICAL MODULES</span>
+                <h2>Built for Safety and Precision</h2>
+                <p>The entire pipeline executes in sequential order: input sensing, safe processing, and authorized database actions.</p>
+            </div>
+            <div class="features-grid">
+                <!-- Module A -->
+                <div class="feature-card">
+                    <span class="feature-num">01/</span>
+                    <div class="feature-content">
+                        <h3>Computer Vision & Affect Sensing (Module A)</h3>
+                        <p>Spearheaded by Shehroz Ali. Captures real-time camera input. Implements OpenFace 2.0 to calculate Action Units (AU) and PSPI Pain Intensities. Employs temporal scrolling filters to calculate stable emotional states, exporting logs to live_emotion.json.</p>
+                        <div class="feature-tech">
+                            <span class="tech-pill">OpenFace 2.0</span>
+                            <span class="tech-pill">CNN</span>
+                            <span class="tech-pill">PSPI Pain Index</span>
+                            <span class="tech-pill">Temporal Aggregation</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Module B -->
+                <div class="feature-card">
+                    <span class="feature-num">02/</span>
+                    <div class="feature-content">
+                        <h3>Bilingual NLP & Dialogue (Module B)</h3>
+                        <p>Led by Muhtashim Butt. Handles acoustic capture. Uses Silero Voice Activity Detection (VAD) coupled with fine-tuned Urdu/English Parakeet ASR models (served via Gradio). Segments patient-doctor utterances with a latency-mitigating 5-second phrase cap.</p>
+                        <div class="feature-tech">
+                            <span class="tech-pill">Silero VAD</span>
+                            <span class="tech-pill">Parakeet ASR</span>
+                            <span class="tech-pill">Urdu Pipeline</span>
+                            <span class="tech-pill">Speaker Diarization</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Module C -->
+                <div class="feature-card">
+                    <span class="feature-num">03/</span>
+                    <div class="feature-content">
+                        <h3>MCP Intelligence & AI Brain (Module C)</h3>
+                        <p>Architected by Muhammad Rayan. Powered by Google Gemma 2.5 and Llama-3 models. Leverages Model Context Protocol (MCP) to access patient records. Implements a three-buffer context processor linking doctor-patient discussions with historical clinical records.</p>
+                        <div class="feature-tech">
+                            <span class="tech-pill">Gemini 2.5 Flash</span>
+                            <span class="tech-pill">Model Context Protocol</span>
+                            <span class="tech-pill">Three-Buffer Logic</span>
+                            <span class="tech-pill">FHIR Records</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Safety Guard -->
+                <div class="feature-card">
+                    <span class="feature-num">04/</span>
+                    <div class="feature-content">
+                        <h3>Physician-In-The-Loop Safety Guard</h3>
+                        <p>Mandatory gatekeeper layer. Enforces strict zero autonomous writes to patient medical files. Proposed database writes are queued, schema-validated against HL7 FHIR structures, and must receive physician-signed consent to persist.</p>
+                        <div class="feature-tech">
+                            <span class="tech-pill">Zero-Autonomous Write</span>
+                            <span class="tech-pill">HL7 FHIR R4</span>
+                            <span class="tech-pill">Drug Interaction check</span>
+                            <span class="tech-pill">Audit Trails</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Technical Architecture Interactive Playground -->
+    <section class="diagrams-section" id="archPlayground">
+        <div class="container">
+            <div class="section-header">
+                <span class="top-badge">ARCHITECTURE CENTER</span>
+                <h2>Interactive Engineering Diagrams</h2>
+                <p>Click on the tabs below to explore different scopes of our system's code modules, network bridges, and medical guardrails. Feel free to drag, pinch, zoom, and pan around the charts!</p>
+            </div>
+
+            <!-- Workspace Hub -->
+            <div class="diagram-workspace">
+                <div class="workspace-tabs">
+                    <span class="mockup-title" id="breadCrumb"><i class="fa-solid fa-location-dot"></i> Model: Triangular Interaction</span>
+                    <div class="tabs-scroller">
+                        <button class="tab-btn active" onclick="navigateToView('view-triangle')" id="tab-view-triangle">
+                            <i class="fa-solid fa-share-nodes"></i> 1. Triangular Interaction
+                        </button>
+                        <button class="tab-btn" onclick="navigateToView('view-robot')" id="tab-view-robot">
+                            <i class="fa-solid fa-gears"></i> 2. System Overview
+                        </button>
+                        <button class="tab-btn" onclick="navigateToView('view-shehroz')" id="tab-view-shehroz">
+                            <i class="fa-solid fa-eye"></i> 3. Vision Overview
+                        </button>
+                        <button class="tab-btn" onclick="navigateToView('view-muhtashim')" id="tab-view-muhtashim">
+                            <i class="fa-solid fa-microphone"></i> 4. NLP Overview
+                        </button>
+                        <button class="tab-btn" onclick="navigateToView('view-rayan')" id="tab-view-rayan">
+                            <i class="fa-solid fa-brain"></i> 5. MCP Overview
+                        </button>
+                        <button class="tab-btn" onclick="navigateToView('view-shehroz-detail')" id="tab-view-shehroz-detail">
+                            <i class="fa-solid fa-camera"></i> 6. Detailed Vision
+                        </button>
+                        <button class="tab-btn" onclick="navigateToView('view-muhtashim-detail')" id="tab-view-muhtashim-detail">
+                            <i class="fa-solid fa-code"></i> 7. Detailed NLP
+                        </button>
+                        <button class="tab-btn" onclick="navigateToView('view-rayan-detail')" id="tab-view-rayan-detail">
+                            <i class="fa-solid fa-network-wired"></i> 8. Detailed MCP
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Diagrams Viewport -->
+                <div class="workspace-viewport">
+                    <div class="view-title-overlay" id="viewportTitle">
+                        <i class="fa-solid fa-circle-nodes"></i> Triangular Interaction Model
+                    </div>
+
+                    <!-- 1. Triangular Model -->
+                    <div id="view-triangle" class="view-frame active">
+                        <div class="mermaid">
+                            graph TD
+                                classDef robot fill:#0284c7,stroke:#38bdf8,stroke-width:2px,color:#fff;
+                                classDef human fill:#1e1b4b,stroke:#a78bfa,stroke-width:2px,color:#fff;
+
+                                P["👵 PATIENT<br/>User / Care Recipient"]:::human
+                                D["👨‍⚕️ DOCTOR<br/>Clinical Supervisor"]:::human
+                                R["🤖 VITALLINK ROBOT<br/>AI Healthcare Assistant<br/><br/>Click to Explore System"]:::robot
+
+                                P <-->|Audio & Visual Monitoring| R
+                                R <-->|Safety Alerts & Verification| D
+                                D -.->|Treatment Plan| P
+
+                                click R callback "Explore internal architecture"
+                        </div>
+                    </div>
+
+                    <!-- 2. System Overview -->
+                    <div id="view-robot" class="view-frame">
+                        <div class="mermaid">
+                            graph LR
+                                classDef shehroz fill:#1e1b4b,stroke:#a78bfa,stroke-width:2px,color:#fff;
+                                classDef muhtashim fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#fff;
+                                classDef rayan fill:#082f49,stroke:#38bdf8,stroke-width:3px,color:#fff;
+                                classDef output fill:#1f2937,stroke:#6b7280,stroke-width:1px,color:#fff;
+
+                                subgraph INPUTS [" 📥 INPUT LAYER "]
+                                    direction TB
+                                    MOD_A["MODULE A: COMPUTER VISION<br/>Emotion Recognition & Pain Detection<br/>Lead: Shehroz"]:::shehroz
+                                    MOD_B["MODULE B: NLP PIPELINE<br/>Speech Recognition & Dialogue<br/>Lead: Muhtashim"]:::muhtashim
+                                end
+
+                                subgraph PROCESS [" 🧠 PROCESSING LAYER "]
+                                    MOD_C["MODULE C: MCP SERVER<br/>Clinical Intelligence & Decision Engine<br/>Lead: Rayan"]:::rayan
+                                end
+
+                                subgraph OUTPUTS [" 📤 OUTPUT LAYER "]
+                                    SPK["🔊 AUDIO OUTPUT<br/>Text-to-Speech System"]:::output
+                                    DB["💾 EHR DATABASE<br/>FHIR-Compliant Records"]:::output
+                                end
+
+                                MOD_A -->|Emotion Tags & Pain Scores| MOD_C
+                                MOD_B -->|Transcribed Text & Entities| MOD_C
+                                MOD_C -->|Natural Language Response| SPK
+                                MOD_C -->|Clinical Updates| DB
+                        </div>
+                    </div>
+
+                    <!-- 3. Vision Overview -->
+                    <div id="view-shehroz" class="view-frame">
+                        <div class="mermaid">
+                            graph TD
+                                classDef input fill:#1e1b4b,stroke:#a78bfa,stroke-width:1px,color:#fff;
+                                classDef proc fill:#111827,stroke:#4b5563,stroke-width:1px,color:#fff;
+                                classDef out fill:#064e3b,stroke:#34d399,stroke-width:1px,color:#fff;
+
+                                CAM["📷 Camera Input<br/>Real-time Video Feed"]:::input
+                                
+                                subgraph V_PROC ["Vision Processing Pipeline"]
+                                    VBEM["Vision-Based Emotion Model<br/>Analyzes Brow & Chin Movement"]:::proc
+                                    OF2["OpenFace 2.0<br/>Action Units & Pain Scale"]:::proc
+                                    DOM["Dominant Emotion Calculator<br/>Aggregates Last 60 Frames"]:::proc
+                                end
+                                
+                                FINAL_EMO["Aggregated Emotion Output<br/>Confidence Score + Label"]:::out
+                                MCP_CONN["To MCP Server<br/>For Clinical Decision"]:::out
+
+                                CAM --> VBEM
+                                CAM --> OF2
+                                VBEM --> DOM
+                                OF2 --> FINAL_EMO
+                                DOM --> FINAL_EMO
+                                FINAL_EMO --> MCP_CONN
+                        </div>
+                    </div>
+
+                    <!-- 4. NLP Overview -->
+                    <div id="view-muhtashim" class="view-frame">
+                        <div class="mermaid">
+                            flowchart LR
+                                classDef main fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#fff;
+                                classDef sub fill:#111827,stroke:#4b5563,stroke-width:1px,color:#fff;
+
+                                MIC["🎤 Microphone<br/>Audio Capture"]:::main
+                                
+                                subgraph AUDIO ["Audio Processing Pipeline"]
+                                    VAD["Voice Activity Detection<br/>Silero VAD"]:::sub
+                                    ASR["Speech Recognition<br/>Whisper Large-v3"]:::sub
+                                    DIA["Dialogue Manager<br/>Entity Extraction"]:::sub
+                                end
+
+                                MCP_OUT["To MCP Server<br/>Processed Text"]:::main
+
+                                MIC --> VAD
+                                VAD --> ASR
+                                ASR --> DIA
+                                DIA --> MCP_OUT
+                        </div>
+                    </div>
+
+                    <!-- 5. MCP Overview -->
+                    <div id="view-rayan" class="view-frame">
+                        <div class="mermaid">
+                            graph TD
+                                classDef phase fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#fff;
+                                classDef human fill:#1e1b4b,stroke:#a78bfa,stroke-width:2px,color:#fff;
+                                classDef act fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#fff;
+
+                                INPUTS["📥 Multimodal Inputs<br/>Vision + NLP Data"]
+
+                                subgraph P2 [" 🔍 INTELLIGENT ANALYSIS "]
+                                    UNDERSTAND["Context Understanding<br/>3-Buffer System"]
+                                    SAFE["🛡️ Safety Checks<br/>Drug Interactions & Allergies"]
+                                    EMP["❤️ Confusion Detection<br/>Score: 0-10"]
+                                end
+
+                                subgraph P3 [" 👨‍⚕️ APPROVAL WORKFLOW "]
+                                    PROP["📝 Propose EHR Update"]
+                                    DOC{"Doctor Approves?<br/>YES / NO"}:::human
+                                end
+
+                                subgraph P4 [" ⚡ ACTIONS "]
+                                    TTS["🗣️ Voice Response<br/>Patient Education"]:::act
+                                    LOG["💾 Update Database<br/>FHIR Records"]:::act
+                                end
+
+                                INPUTS --> UNDERSTAND
+                                UNDERSTAND --> SAFE
+                                UNDERSTAND --> EMP
+                                SAFE --> PROP
+                                PROP --> DOC
+                                
+                                DOC -->|✅ Approved| TTS
+                                DOC -->|✅ Approved| LOG
+                                DOC -->|❌ Rejected| LOG
+                                EMP -->|High Confusion| TTS
+                                
+                                class P2,P3,P4 phase
+                        </div>
+                    </div>
+
+                    <!-- 6. Detailed Vision -->
+                    <div id="view-shehroz-detail" class="view-frame">
+                        <div class="mermaid">
+                            graph TD
+                                classDef sensor fill:#1e1b4b,stroke:#a78bfa,stroke-width:2px,color:#fff;
+                                classDef process fill:#111827,stroke:#4b5563,stroke-width:1px,color:#fff;
+                                classDef integrate fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#fff;
+                                classDef output fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#fff;
+
+                                subgraph SENSORS ["Sensor Inputs"]
+                                    CAM["📷 Camera Feed<br/>30 FPS Video"]:::sensor
+                                    MIC["🎤 Microphone<br/>Audio Stream"]:::sensor
+                                end
+
+                                subgraph VISION_PROCESSING ["Vision Processing Engine"]
+                                    VBEM["Vision-Based Emotion Model<br/>Facial Landmark Detection<br/>Brow/Chin Movement Analysis"]:::process
+                                    OF2["OpenFace 2.0 Framework<br/>68-Point Facial Landmarks<br/>Action Unit Detection<br/>Pain Intensity Scoring"]:::process
+                                    DOM["Temporal Aggregation<br/>Dominant Emotion Calculation<br/>Rolling Window: 60 Frames"]:::process
+                                end
+
+                                subgraph MULTIMODAL ["Multimodal Integration"]
+                                    NLP_STT["Speech-to-Text<br/>Whisper ASR"]:::integrate
+                                    TEXT_EMO["Text-Based Sentiment<br/>Emotion Extraction"]:::integrate
+                                    PMH["Mental Health Assessment<br/>Pain Pattern Recognition"]:::integrate
+                                end
+
+                                subgraph OUTPUT_DECISION ["Output & Decision Layer"]
+                                    FINAL_EMO["Aggregated Emotion State<br/>Vision + Audio + Text<br/>Confidence Score + Label"]:::output
+                                    DOC["👨‍⚕️ Doctor Dashboard<br/>Real-time Monitoring"]:::output
+                                    MCP["MCP Server & EHR<br/>Clinical Records"]:::output
+                                    ROBOT["🤖 Robot Conversation<br/>Context-Aware Response"]:::output
+                                end
+
+                                CAM --> VBEM
+                                CAM --> OF2
+                                VBEM -->|Frame Analysis| DOM
+                                OF2 -->|Action Units + Pain| FINAL_EMO
+                                DOM -->|Temporal Pattern| FINAL_EMO
+                                MIC --> TEXT_EMO
+                                MIC --> NLP_STT
+                                NLP_STT -->|Transcription| TEXT_EMO
+                                NLP_STT -->|Voice Data| ROBOT
+                                TEXT_EMO -->|Sentiment| PMH
+                                TEXT_EMO -->|Text Analysis| MCP
+                                PMH -->|Pain/Mental Flags| FINAL_EMO
+                                FINAL_EMO -->|Real-time Status| DOC
+                                FINAL_EMO -->|Clinical Data| MCP
+                                MCP -->|Updates| DOC
+                                DOC -->|Commands| MCP
+                                DOC -->|Directives| ROBOT
+                        </div>
+                    </div>
+
+                    <!-- 7. Detailed NLP -->
+                    <div id="view-muhtashim-detail" class="view-frame">
+                        <div class="mermaid">
+                            flowchart TB
+                                classDef main fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#fff;
+                                classDef audio fill:#0f172a,stroke:#38bdf8,stroke-width:1px,color:#fff;
+                                classDef dialogue fill:#1e1b4b,stroke:#a78bfa,stroke-width:1px,color:#fff;
+                                classDef llm fill:#0369a1,stroke:#38bdf8,stroke-width:1.5px,color:#fff;
+                                classDef medical fill:#f59e0b,stroke:#d97706,stroke-width:1px,color:#fff;
+
+                                subgraph MAIN["Main Controller: main_doc_patient.py"]
+                                    A1["System Initialization"]:::main --> A2["Create Directories"]
+                                    A2 --> A3["Initialize DialogueManager"]
+                                    A3 --> A4["Initialize AudioHandler"]
+                                    A4 --> A5["Start Listening Loop"]
+                                    A5 --> A6["Process Utterances"]
+                                    A6 --> A7["Save Session Data"]
+                                end
+
+                                subgraph AUDIO["Audio Processing Module"]
+                                    B1["Microphone Capture"]:::audio --> B2["Audio Buffer"]
+                                    B2 --> B3["Silero VAD<br/>Voice Activity Detection"]
+                                    B3 -->|Speech Detected| B4["Append to Utterance"]
+                                    B3 -->|Silence Detected| B5["End Utterance"]
+                                    B5 --> B6["Whisper ASR<br/>Speech-to-Text"]
+                                    B6 --> B7["Speaker Diarization"]
+                                    B7 --> B8["Infer Speaker Identity"]
+                                    B8 --> B9["Send to DialogueManager"]
+                                    B9 --> B10["TTS Output"]
+                                end
+
+                                subgraph DIALOGUE["Dialogue Management System"]
+                                    C1["Receive Sentence"]:::dialogue --> C2["Buffer Segments"]
+                                    C2 --> C3["Detect Switch/End"]
+                                    C3 -->|Flush Trigger| C4["Finalize Utterance"]
+                                    C4 --> C5["Extract Patient Info"]
+                                    C5 --> C6["Extract Medical Entities"]
+                                    C6 --> C7["Detect Emotion"]
+                                    C7 --> C8["Update Conversation History"]
+                                    C8 --> C9["Generate Reply via LLM"]
+                                    C9 --> C10["Return to Audio Output"]
+                                end
+
+                                subgraph LLM["LLM Integration: Gemini API"]
+                                    D1["Receive Context"]:::llm --> D2["Format Messages"]
+                                    D2 --> D3["Call Gemini 2.5 Flash"]
+                                    D3 --> D4["Receive AI Response"]
+                                    D4 --> D5["Return Response"]
+                                end
+
+                                subgraph MED["Medical Knowledge Base"]
+                                    E1["Entity Extraction"]:::medical --> E2["Query Disease Database"]
+                                    E2 --> E3["Fuzzy Matching Algorithm"]
+                                    E3 --> E4["Return Symptoms & Info"]
+                                end
+
+                                A4 --> AUDIO
+                                AUDIO --> DIALOGUE
+                                DIALOGUE --> LLM
+                                DIALOGUE --> MED
+                                LLM --> DIALOGUE
+                                MED --> DIALOGUE
+                                DIALOGUE --> B10
+                        </div>
+                    </div>
+
+                    <!-- 8. Detailed MCP -->
+                    <div id="view-rayan-detail" class="view-frame">
+                        <div class="mermaid">
+                            graph TB
+                                subgraph INPUT["INPUT LAYER"]
+                                    MIC["Microphone Input"]
+                                    NLP["NLP Transcription Module<br/>Muhtashim<br/>Converts Speech to Text"]
+                                    EMO["Emotion Sensor Module<br/>Shehroz<br/>Detects Patient Emotional State"]
+                                    
+                                    MIC -->|Audio Stream| NLP
+                                    EMO -->|JSON: emotion + confidence| EMOTION_FILE
+                                end
+                                
+                                subgraph ACTORS["CLINICAL ACTORS"]
+                                    DOC["Doctor<br/>In-Person/Remote<br/>Final Authority"]
+                                    PAT["Patient<br/>Mrs. Jenkins<br/>Information Consumer"]
+                                end
+                                
+                                subgraph ROBOT["AI ROBOT CORE - FULL CONTEXT AWARENESS"]
+                                    ROBOT_BRAIN["Clinical AI Assistant<br/>Gemini 2.5 Flash"]
+                                    
+                                    subgraph ANTI_HALLUCINATION["ANTI-HALLUCINATION LAYER"]
+                                        GROUND["Grounded Responses Only<br/>Uses MCP Resources"]
+                                        VERIFY["Source Verification<br/>Every claim traced"]
+                                        UNCERTAIN["Uncertainty Handling<br/>NOT: Making up info"]
+                                    end
+                                    
+                                    subgraph CONTEXT["Context Analysis Engine"]
+                                        MULTI["Multi-Buffer Context Processor<br/>3 Buffers Simultaneously"]
+                                        TIMELINE["Temporal Analysis Engine<br/>Timestamp Correlation"]
+                                        CORRELATION["Cross-Reference System"]
+                                    end
+                                    
+                                    subgraph AWARENESS["Cognitive Awareness System"]
+                                        CONF["Confusion Detection<br/>Score: 0-10"]
+                                        CTX["Context Depth Tracker"]
+                                        SAFETY["Safety Monitor<br/>Allergies & Drugs"]
+                                    end
+                                    
+                                    ROBOT_BRAIN --> ANTI_HALLUCINATION
+                                    ROBOT_BRAIN --> MULTI
+                                    ROBOT_BRAIN --> CONF
+                                end
+                                
+                                subgraph GUARD["PERMISSION GUARD LAYER"]
+                                    PENDING["Pending Action Queue"]
+                                    
+                                    subgraph APPROVAL_FLOW["Approval Workflow"]
+                                        PROPOSE["1. Robot Proposes Update"]
+                                        DISPLAY["2. Show Proposed Change"]
+                                        WAIT["3. Wait for Doctor Response"]
+                                        EXECUTE["4. Execute ONLY if Approved"]
+                                    end
+                                    
+                                    PENDING --> APPROVAL_FLOW
+                                end
+                                
+                                subgraph MCP["MCP SERVER - MODEL CONTEXT PROTOCOL"]
+                                    SERVER["FastMCP Server<br/>server.py"]
+                                    
+                                    subgraph RESOURCES["RESOURCES - Read-Only"]
+                                        RES_EHR["patient://ehr<br/>FHIR Summary"]
+                                        RES_EMO["robot://emotion"]
+                                        RES_CLIN["robot://clinical_dialogue"]
+                                        RES_HIST["robot://robot_history"]
+                                        RES_PAT["robot://patient_robot_conversation"]
+                                    end
+                                    
+                                    subgraph TOOLS["TOOLS - Guarded Write"]
+                                        TOOL_STATUS["get_item_status<br/>READ ONLY"]
+                                        TOOL_UPDATE["update_clinical_status<br/>CHANGE STATUS"]
+                                        TOOL_ADD_DX["add_patient_diagnosis<br/>NEW DX"]
+                                        TOOL_ADD_MED["add_medication<br/>NEW MED"]
+                                    end
+                                    
+                                    SERVER --> RESOURCES
+                                    SERVER --> TOOLS
+                                end
+                                
+                                subgraph STORAGE["DATA STORAGE LAYER"]
+                                    EHR[("standard_ehr.json<br/>FHIR Bundle format")]
+                                    CLIN_BUF["dialogue_buffer.txt"]
+                                    ROBOT_LOG["robot_conversation.txt"]
+                                    PAT_ROBOT["patient_robot_buffer.txt"]
+                                    EMOTION_FILE["live_emotion.json"]
+                                end
+
+                                NLP --> DOC
+                                EMO -->|JSON| EMOTION_FILE
+                                DOC <--> CLIN_BUF
+                                ROBOT_BRAIN <--> SERVER
+                                SERVER --> STORAGE
+                                APPROVAL_FLOW --> EXECUTE
+                                EXECUTE -->|Writes| TOOLS
+                        </div>
+                    </div>
+
+                    <!-- Overlay Controls -->
+                    <div class="workspace-controls">
+                        <button class="ctrl-btn" onclick="zoomInSvg()" title="Zoom In"><i class="fa-solid fa-plus"></i></button>
+                        <button class="ctrl-btn" onclick="zoomOutSvg()" title="Zoom Out"><i class="fa-solid fa-minus"></i></button>
+                        <button class="ctrl-btn" onclick="resetZoomSvg()" title="Reset Zoom"><i class="fa-solid fa-arrows-to-eye"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Milestones Timeline Section -->
+    <section class="milestone-section">
+        <div class="container">
+            <div class="section-header">
+                <span class="top-badge">PROJECT TRACKER</span>
+                <h2>Development Achievements & Milestones</h2>
+                <p>Status of our hardware deployment and edge processing modules as we approach final defense.</p>
+            </div>
+            <div class="milestone-grid">
+                <div class="milestone-card">
+                    <div class="milestone-header">
+                        <span class="milestone-title">AI Core & MCP Server</span>
+                        <span class="milestone-status status-completed">COMPLETED</span>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5;">Rayan's Model Context Protocol (MCP) server finalized. Successfully integrates standard FHIR electronic health records, dual language contextual buffer monitoring, and anti-hallucination checkpoints.</p>
+                </div>
+                <div class="milestone-card">
+                    <div class="milestone-header">
+                        <span class="milestone-title">Urdu ASR Node</span>
+                        <span class="milestone-status status-completed">COMPLETED</span>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5;">Acoustic pipeline by Muhtashim Butt. Fine-tuned Parakeet ASR models coupled with high-efficiency Silero Voice Activity Detection. Urdu voice captures yield 94.6% WER accuracy.</p>
+                </div>
+                <div class="milestone-card">
+                    <div class="milestone-header">
+                        <span class="milestone-title">Jetson Edge Migration</span>
+                        <span class="milestone-status status-progress">IN PROGRESS</span>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5;">Mechatronic deployment. NVIDIA Jetson Nano hardware flashed with Linux Tegra OS. Edge inference tuning underway to optimize CUDA matrix operations for facial tracking pipelines.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- The Team & Faculty Advisors -->
+    <section class="team-section">
+        <div class="container">
+            <div class="section-header">
+                <span class="top-badge">MEMBERS</span>
+                <h2>Our Engineering Team</h2>
+                <p>Final Year Project Group from the Department of Mechatronics & Control Engineering.</p>
+            </div>
+
+            <div class="team-grid">
+                <!-- Rayan -->
+                <div class="team-card">
+                    <div class="team-avatar">
+                        <i class="fa-solid fa-brain"></i>
+                    </div>
+                    <h3>Muhammad Rayan</h3>
+                    <div class="team-role">System Architect & MCP Lead</div>
+                    <div class="team-desc">Designed and built the Model Context Protocol (MCP) integration, multi-buffer clinical contextual engines, doctor safety verification loops, and LLM orchestration layers.</div>
+                </div>
+
+                <!-- Muhtashim -->
+                <div class="team-card">
+                    <div class="team-avatar">
+                        <i class="fa-solid fa-comments"></i>
+                    </div>
+                    <h3>Muhtashim Butt</h3>
+                    <div class="team-role">NLP & Dialogue Lead</div>
+                    <div class="team-desc">Created the bilingual Urdu/English audio capturing pipeline, Whisper/Parakeet ASR integration, speech activity segmentation, and dialogue buffer formatting.</div>
+                </div>
+
+                <!-- Shehroz -->
+                <div class="team-card">
+                    <div class="team-avatar">
+                        <i class="fa-solid fa-eye"></i>
+                    </div>
+                    <h3>Shehroz Ali</h3>
+                    <div class="team-role">Computer Vision & Perception Lead</div>
+                    <div class="team-desc">Constructed the patient facial tracking network using OpenFace 2.0, action units processing, CNN-based real-time emotion mapping, and PSPI pain scoring.</div>
+                </div>
+            </div>
+
+            <!-- Faculty Advisors -->
+            <h3 style="text-align:center; font-size:1.3rem; font-weight:700; margin-bottom:2rem; letter-spacing:-0.01em;">🎓 Faculty Project Advisors</h3>
+            <div class="advisor-grid">
+                <div class="advisor-card">
+                    <h4 style="font-weight:700;">Dr. Ali Raza</h4>
+                    <span class="advisor-badge">Main Advisor</span>
+                </div>
+                <div class="advisor-card">
+                    <h4 style="font-weight:700;">Dr. Rzi Abbas</h4>
+                    <span class="advisor-badge">Co-Advisor</span>
+                </div>
+                <div class="advisor-card">
+                    <h4 style="font-weight:700;">Ma'am Qurat-ul-Ain</h4>
+                    <span class="advisor-badge">Co-Advisor</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 <strong>VitalLink Project Group</strong>. All Rights Reserved. Department of Mechatronics & Control Engineering.</p>
+        </div>
+    </footer>
+
+    <!-- Modular Script Imports -->
+    <script src="simulation.js"></script>
+    <script src="diagrams.js"></script>
+
+    <!-- Page Scroll Configurations -->
+    <script>
+        function scrollToDiagrams() {
+            document.getElementById('archPlayground').scrollIntoView({ behavior: 'smooth' });
+        }
+        function scrollToSim() {
+            document.getElementById('clinicalSimulator').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Initialize modules when DOM loads
+        window.addEventListener('DOMContentLoaded', () => {
+            loadScenario(0);
+            drawAudioWave();
+            runCameraCanvasOverlay();
+            initializeVideoFallback();
+            navigateToView('view-triangle');
+        });
+    </script>
+</body>
+</html>
